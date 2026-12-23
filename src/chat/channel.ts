@@ -1,10 +1,11 @@
 // A channel's 7TV / BTTV / FFZ emotes straight from each provider's public API, for chat that isn't tied to a VOD
 // (vods-core's `loadEmotes` reads the sets the archive saved instead). Twitch badges need a Twitch token, so
 // `loadBadges` reads them from the site's backend.
+import { defaultFetch, getJson, type Fetch } from '../fetch'
 import { EmoteSet, SEVENTV_GLOBAL } from './emotes'
 import type { RawBadges, RawThirdPartyEmote } from './types'
 
-export type Fetch = (input: string, init?: RequestInit) => Promise<Response>
+export type { Fetch }
 
 export const EMOTE_API = {
   seventvUser: (twitchId: string) => `https://7tv.io/v3/users/twitch/${encodeURIComponent(twitchId)}`,
@@ -34,16 +35,8 @@ const ffzEmotes = (body: FfzSets | null, only?: number[]) =>
  * ones. A provider that fails (or doesn't know the channel) is left out rather than failing chat.
  */
 export async function loadChannelEmotes(twitchId: string, opts: LoadChannelEmotesOptions = {}): Promise<EmoteSet> {
-  const fetcher = opts.fetch ?? ((input: string, init?: RequestInit) => globalThis.fetch(input, init))
-  const get = async <T,>(url: string): Promise<T | null> => {
-    try {
-      const res = await fetcher(url, { signal: opts.signal })
-      return res.ok ? ((await res.json()) as T) : null
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') throw e
-      return null
-    }
-  }
+  const fetcher = opts.fetch ?? defaultFetch
+  const get = <T,>(url: string) => getJson<T>(fetcher, url, { signal: opts.signal })
   const globals = opts.globals ?? true
   const none = Promise.resolve(null)
   const [stvUser, stvGlobal, bttvUser, bttvGlobal, ffzRoom, ffzGlobal] = await Promise.all([
@@ -71,12 +64,6 @@ export async function loadBadges(
   url: string,
   opts: Pick<LoadChannelEmotesOptions, 'fetch' | 'signal'> & { credentials?: RequestCredentials } = {},
 ): Promise<RawBadges | null> {
-  const fetcher = opts.fetch ?? ((input: string, init?: RequestInit) => globalThis.fetch(input, init))
-  try {
-    const res = await fetcher(url, { signal: opts.signal, credentials: opts.credentials ?? 'same-origin', headers: { accept: 'application/json' } })
-    return res.ok ? ((await res.json()) as RawBadges) : null
-  } catch (e) {
-    if ((e as Error).name === 'AbortError') throw e
-    return null
-  }
+  const init = { signal: opts.signal, credentials: opts.credentials ?? ('same-origin' as const), headers: { accept: 'application/json' } }
+  return getJson<RawBadges>(opts.fetch ?? defaultFetch, url, init)
 }

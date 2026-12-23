@@ -4,7 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { auditActor } from '../../audit'
 import type { PlatformClient } from '../../client'
-import { EVENT_LEVELS, duration, isActive, jobActions, parsePayload, progressRatio, progressText, runTime, scheduledFor, settledPoll, stepStates } from '../../jobs'
+import { EVENT_LEVELS, duration, isActive, jobActions, parsePayload, progressRatio, progressText, runTime, scheduledFor, settledPoll, stepStates, toggleGate } from '../../jobs'
 import type { EventLevel, JobKindOut, JobOut } from '../../types'
 import { usePlatformUi } from '../config'
 import { useEventTail } from '../useEventTail'
@@ -102,7 +102,7 @@ const run = useJobActions(props.client, (j) => {
 const busy = run.busy
 
 function togglePause(step: string, on: boolean) {
-  const next = on ? [...gates.value, step] : gates.value.filter((s) => s !== step)
+  const next = toggleGate(gates.value, step, on)
   run.update(props.id, { pause_before: next }, on ? `Will pause before ${step}` : `Won't pause before ${step}`)
 }
 const useKindGates = () => run.update(props.id, { pause_before: null }, "Using the kind's pause steps")

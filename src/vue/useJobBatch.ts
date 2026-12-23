@@ -20,9 +20,6 @@ export function useJobBatch(client: PlatformClient, done?: (result: BatchResult)
   /** The action in flight, or null. */
   const busy = ref<BatchAction | null>(null)
 
-  const call = (action: BatchAction, id: number) =>
-    action === 'pause' ? client.pause(id) : action === 'resume' ? client.resume(id) : action === 'retry' ? client.retry(id) : action === 'dismiss' ? client.dismiss(id) : client.cancel(id)
-
   /** Sends `action` to each of `jobs` it applies to; the rest are left alone. */
   async function run(action: BatchAction, jobs: readonly Pick<JobOut, 'id' | 'state' | 'cancel_requested' | 'dismissed_at'>[]): Promise<BatchResult | null> {
     const ids = batchTargets(jobs, action).map((j) => j.id)
@@ -35,7 +32,7 @@ export function useJobBatch(client: PlatformClient, done?: (result: BatchResult)
         while (next < ids.length) {
           const id = ids[next++]!
           try {
-            await call(action, id)
+            await client[action](id)
             result.ok.push(id)
           } catch (e) {
             result.failed.push({ id, error: errorText(e) })

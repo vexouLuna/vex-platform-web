@@ -106,7 +106,10 @@ const BATCH: { action: BatchAction; label: string; title: string }[] = [
   { action: 'dismiss', label: 'Dismiss', title: 'The failed and cancelled ones: out of alerts and counts, still in history' },
   { action: 'retry', label: 'Retry', title: 'The finished ones: failed and cancelled from where they stopped, succeeded from the start' },
 ]
-const cancellable = computed(() => batchTargets(chosen.value, 'cancel').length)
+// How many of the chosen runs each batch action applies to.
+const targets = computed(
+  () => Object.fromEntries((['resume', 'pause', 'dismiss', 'retry', 'cancel'] as const).map((a) => [a, batchTargets(chosen.value, a).length])) as Record<BatchAction, number>,
+)
 const batch = useJobBatch(props.client, ({ ok }) => {
   const done = new Set(ok)
   selected.value = selected.value.filter((id) => !done.has(id))
@@ -182,18 +185,18 @@ defineExpose({ refresh: pages.refresh })
           type="button"
           class="vxp-btn sm"
           :title="b.title"
-          :disabled="!!batch.busy.value || !batchTargets(chosen, b.action).length"
+          :disabled="!!batch.busy.value || !targets[b.action]"
           :aria-busy="batch.busy.value === b.action"
           @click="runBatch(b.action)"
-        >{{ b.label }} {{ batchTargets(chosen, b.action).length }}</button>
+        >{{ b.label }} {{ targets[b.action] }}</button>
         <button
           type="button"
           class="vxp-btn sm danger"
           title="The queued, running and paused ones"
-          :disabled="!!batch.busy.value || !cancellable"
+          :disabled="!!batch.busy.value || !targets.cancel"
           :aria-busy="batch.busy.value === 'cancel'"
           @click="dialog?.showModal()"
-        >Cancel {{ cancellable }}</button>
+        >Cancel {{ targets.cancel }}</button>
         <span class="grow" />
         <button type="button" class="vxp-btn sm" @click="selected = []">Untick all</button>
       </div>
@@ -207,22 +210,22 @@ defineExpose({ refresh: pages.refresh })
     </template>
 
     <dialog ref="dialog" class="vxp-dialog" aria-labelledby="vxp-batch-cancel-title">
-      <h2 id="vxp-batch-cancel-title">Cancel {{ cancellable }} job{{ cancellable === 1 ? '' : 's' }}?</h2>
+      <h2 id="vxp-batch-cancel-title">Cancel {{ targets.cancel }} job{{ targets.cancel === 1 ? '' : 's' }}?</h2>
       <p>Running steps stop where they are, or when they next check for a cancel. Each job can be retried later from the step it was on.</p>
       <div class="actions">
         <button type="button" class="vxp-btn" @click="dialog?.close()">Keep them</button>
-        <button type="button" class="vxp-btn danger-solid" @click="cancelChosen">Cancel {{ cancellable }}</button>
+        <button type="button" class="vxp-btn danger-solid" @click="cancelChosen">Cancel {{ targets.cancel }}</button>
       </div>
     </dialog>
     <dialog ref="rerunDialog" class="vxp-dialog" aria-labelledby="vxp-batch-rerun-title">
       <h2 id="vxp-batch-rerun-title">Rerun {{ rerun }} succeeded job{{ rerun === 1 ? '' : 's' }}?</h2>
       <p>
         {{ rerun === 1 ? 'It runs again from the first step and redoes all its work.' : 'They run again from the first step and redo all their work.' }}
-        <template v-if="batchTargets(chosen, 'retry').length > rerun">The {{ batchTargets(chosen, 'retry').length - rerun }} other finished ones retry from where they stopped.</template>
+        <template v-if="targets.retry > rerun">The {{ targets.retry - rerun }} other finished ones retry from where they stopped.</template>
       </p>
       <div class="actions">
         <button type="button" class="vxp-btn" @click="rerunDialog?.close()">Don't retry</button>
-        <button type="button" class="vxp-btn primary" @click="retryChosen">Retry {{ batchTargets(chosen, 'retry').length }}</button>
+        <button type="button" class="vxp-btn primary" @click="retryChosen">Retry {{ targets.retry }}</button>
       </div>
     </dialog>
   </div>

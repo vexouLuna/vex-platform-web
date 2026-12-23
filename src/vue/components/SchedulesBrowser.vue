@@ -16,10 +16,10 @@ const { data, error, loading, refresh } = usePoll((signal) => props.client.sched
 const items = computed(() => data.value?.items ?? [])
 const kinds = computed(() => data.value?.kinds ?? [])
 
-const busy = ref<string | null>(null)
-async function act(key: string, run: () => Promise<unknown>, ok: string) {
+const busy = ref(false)
+async function act(run: () => Promise<unknown>, ok: string) {
   if (busy.value) return
-  busy.value = key
+  busy.value = true
   try {
     await run()
     ui.notify(ok, 'ok')
@@ -27,11 +27,11 @@ async function act(key: string, run: () => Promise<unknown>, ok: string) {
   } catch (e) {
     ui.notify(errorText(e), 'error')
   } finally {
-    busy.value = null
+    busy.value = false
   }
 }
 function remove(s: ScheduleOut) {
-  if (confirm(`Delete the schedule "${s.name}"? The runs it already made stay.`)) act(`d${s.id}`, () => props.client.deleteSchedule(s.id), 'Schedule deleted')
+  if (confirm(`Delete the schedule "${s.name}"? The runs it already made stay.`)) act(() => props.client.deleteSchedule(s.id), 'Schedule deleted')
 }
 
 // The form: a new schedule (editing is null) or an existing one's cron, subject and payload.
@@ -97,11 +97,11 @@ async function save() {
               <td :title="s.last_run_at ?? ''">{{ s.last_run_at ? ui.timeAgo(s.last_run_at) : 'never' }}</td>
               <td><span class="vxp-chip" :class="s.paused_at ? 'warn' : 'ok'">{{ s.paused_at ? 'paused' : 'active' }}</span></td>
               <td class="acts">
-                <button v-if="s.paused_at" type="button" class="vxp-btn sm primary" :disabled="!!busy" @click="act(`r${s.id}`, () => client.resumeSchedule(s.id), 'Schedule resumed')">Resume</button>
-                <button v-else type="button" class="vxp-btn sm" :disabled="!!busy" @click="act(`p${s.id}`, () => client.pauseSchedule(s.id), 'Schedule paused')">Pause</button>
-                <button type="button" class="vxp-btn sm" :disabled="!!busy" @click="act(`n${s.id}`, () => client.runSchedule(s.id), 'Run queued')">Run now</button>
-                <button type="button" class="vxp-btn sm" :disabled="!!busy" @click="openForm(s)">Edit</button>
-                <button type="button" class="vxp-btn sm" :disabled="!!busy" @click="remove(s)">Delete</button>
+                <button v-if="s.paused_at" type="button" class="vxp-btn sm primary" :disabled="busy" @click="act(() => client.resumeSchedule(s.id), 'Schedule resumed')">Resume</button>
+                <button v-else type="button" class="vxp-btn sm" :disabled="busy" @click="act(() => client.pauseSchedule(s.id), 'Schedule paused')">Pause</button>
+                <button type="button" class="vxp-btn sm" :disabled="busy" @click="act(() => client.runSchedule(s.id), 'Run queued')">Run now</button>
+                <button type="button" class="vxp-btn sm" :disabled="busy" @click="openForm(s)">Edit</button>
+                <button type="button" class="vxp-btn sm" :disabled="busy" @click="remove(s)">Delete</button>
               </td>
             </tr>
           </tbody>

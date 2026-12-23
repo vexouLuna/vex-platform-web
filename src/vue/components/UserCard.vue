@@ -98,7 +98,7 @@ const close = () => emit('close')
 // follows the name while chat scrolls; only a move re-renders.
 function follow() {
   const a = props.anchor
-  const view = props.bounds ?? scroller(a)
+  const view = props.bounds ?? scrolls
   if (!a.isConnected) return close()
   const r = a.getBoundingClientRect()
   if (view) {
@@ -123,6 +123,8 @@ function scroller(el: HTMLElement): HTMLElement | null {
   return null
 }
 let frame = 0
+// The anchor's scrolling ancestor, found once per anchor: walking the styles every frame is wasted work.
+let scrolls: HTMLElement | null = null
 const loop = () => {
   follow()
   frame = requestAnimationFrame(loop)
@@ -145,6 +147,7 @@ watch(
     cancelAnimationFrame(frame)
     look()
     await nextTick()
+    scrolls = scroller(props.anchor)
     loop()
     panel.value?.focus({ preventScroll: true })
   },

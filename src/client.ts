@@ -1,9 +1,10 @@
 // Client for the routes every vex-platform app serves under /api/v2: job runs, their events and kinds, and the
 // audit log. Auth is the site's: a session cookie (writes carry its CSRF token) or a Bearer key.
 import { ProblemError } from './errors'
+import { defaultFetch, type Fetch } from './fetch'
 import type { AuditOut, AuditQuery, EnqueueIn, EventOut, EventPage, EventQuery, JobCountsOut, JobCountsQuery, JobKindOut, JobOut, JobQuery, JobUpdate, Page, RelatedOut, ScheduleIn, ScheduleOut, SchedulesOut, ScheduleUpdate } from './types'
 
-export type Fetch = (input: string, init?: RequestInit) => Promise<Response>
+export type { Fetch }
 
 export interface PlatformClientOptions {
   /** The API's v2 root, e.g. `https://archive.example.net/api/v2` or `/api/v2`. */
@@ -40,7 +41,7 @@ export class PlatformClient {
   constructor(opts: PlatformClientOptions) {
     this.opts = opts
     this.base = opts.base.replace(/\/+$/, '')
-    this.fetcher = opts.fetch ?? ((input, init) => globalThis.fetch(input, init))
+    this.fetcher = opts.fetch ?? defaultFetch
   }
 
   /** Any request under the v2 root, with the client's auth and error handling. */

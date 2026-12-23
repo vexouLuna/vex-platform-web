@@ -66,13 +66,17 @@ watch(
   },
   { immediate: true },
 )
+// The chosen kind's own start: its first step, with its pause steps.
+function resetStart() {
+  fromStep.value = ''
+  pauseBefore.value = [...(kindInfo.value?.pause_before ?? [])]
+}
 watch(
   [kind, () => props.kinds],
   () => {
     // The kinds can arrive after the dialog opened.
     if (!kindInfo.value && props.kinds.length) kind.value = props.kinds[0]!.name
-    fromStep.value = ''
-    pauseBefore.value = [...(kindInfo.value?.pause_before ?? [])]
+    resetStart()
   },
   { immediate: true },
 )
@@ -81,8 +85,7 @@ watch(
 function resetForm() {
   const first = props.kinds.some((k) => k.name === props.defaultKind) ? props.defaultKind : (props.kinds[0]?.name ?? '')
   kind.value = first
-  fromStep.value = ''
-  pauseBefore.value = [...(kindInfo.value?.pause_before ?? [])]
+  resetStart()
   paused.value = false
   payload.value = ''
 }
@@ -171,5 +174,4 @@ dialog.vxp-start { width: min(480px, calc(100vw - 32px)); max-width: none; box-s
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
 .desc { margin: -4px 0 0; }
 .payload { height: auto; padding: 6px 8px; resize: vertical; }
-.actions { margin-top: 4px; }
 </style>
