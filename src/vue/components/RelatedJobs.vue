@@ -76,7 +76,6 @@ const inTree = computed(() => new Set(tree.value.map((r) => r.job.id)))
 const others = computed(() =>
   (subjectPage.value ?? []).filter((j) => j.id !== props.job.id && !inTree.value.has(j.id)).slice(0, props.sameSubject),
 )
-const subjectHref = computed(() => (props.job.subject ? ui.subjectHref(props.job.subject) : null))
 </script>
 
 <template>
@@ -109,7 +108,7 @@ const subjectHref = computed(() => (props.job.subject ? ui.subjectHref(props.job
     <section v-if="others.length" aria-labelledby="vxp-related-subject">
       <h2 id="vxp-related-subject" class="vxp-eyebrow">
         Other runs on
-        <PlatformLink :to="subjectHref" class="vxp-mono">{{ job.subject }}</PlatformLink>
+        <SubjectLink :subject="job.subject" />
       </h2>
       <ul class="rows vxp-panel">
         <li v-for="j in others" :key="j.id">

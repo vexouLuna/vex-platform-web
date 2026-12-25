@@ -1,6 +1,7 @@
 // A chatter's public Twitch profile, for the card that opens on a name in chat. Helix needs a token, so a backend
 // looks it up: doomtp-bot's `GET /api/v2/twitch/users?id=|login=` (its ADR-0035). A site hands
 // `twitchUserLookup(url)` to `createPlatformUi({ userLookup })`; without one the card shows what the chat line knows.
+import { defaultFetch } from '../fetch'
 import type { Fetch } from './channel'
 
 /** Who to look up: the Twitch id when chat has it (doomtp-bot's), else the login. */
@@ -69,7 +70,7 @@ export interface TwitchUserLookupOptions {
  */
 export function twitchUserLookup(url: string, opts: TwitchUserLookupOptions = {}): UserLookup {
   const cache = new Map<string, Promise<TwitchUser | null>>()
-  const fetcher = opts.fetch ?? ((input: string, init?: RequestInit) => globalThis.fetch(input, init))
+  const fetcher = opts.fetch ?? defaultFetch
   return (key, call = {}) => {
     if (!key.id && !key.login) return Promise.resolve(null)
     const q = userQuery(key)

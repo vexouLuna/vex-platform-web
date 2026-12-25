@@ -5,6 +5,7 @@ import { reactive, watch } from 'vue'
 import { auditFilterQuery } from '../../audit'
 import type { PlatformClient } from '../../client'
 import type { AuditFilters } from '../types'
+import { auditFiltersFrom } from '../filters'
 import { useCursorPages } from '../useCursorPages'
 import AuditTable from './AuditTable.vue'
 
@@ -26,7 +27,7 @@ const props = withDefaults(
   { scope: null, scopeNames: () => ({}), hideScope: false, pageSize: 50, poll: 0, actionHint: 'job. or job.cancel', targetHint: 'job: or job:12' },
 )
 const filters = defineModel<AuditFilters>('filters', {
-  default: () => ({ action: '', target: '', actor: '', actor_kind: '', outcome: '', scope: '' }),
+  default: () => auditFiltersFrom({}),
 })
 
 const form = reactive({ ...filters.value })

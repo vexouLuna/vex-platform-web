@@ -46,7 +46,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString()
       </button>
     </p>
     <p v-else-if="dropped" class="vxp-muted">{{ dropped }} older lines not shown.</p>
-    <div v-for="e in lines" :key="e.id" class="line" :class="`is-${e.level}`">
+    <div v-for="e in lines" :key="e.id" v-memo="[e]" class="line" :class="`is-${e.level}`">
       <span class="t" :title="ui.stamp(e.at)">{{ time(e.at) }}</span>
       <span v-if="e.step" class="s">{{ e.step }}</span>
       <span class="m">{{ e.message }}</span>
